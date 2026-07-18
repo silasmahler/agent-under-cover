@@ -24,12 +24,6 @@ interface PersistedAdminState {
   rolesRevealed: boolean
 }
 
-export interface AdminEvent {
-  id: string
-  message: string
-  at: number
-}
-
 export type AdminStatus = 'connecting' | 'ready' | 'error'
 
 /** Feste ID für den Spielleiter, falls er selbst mitspielt. */
@@ -69,15 +63,6 @@ export function useAdminGame(roomCode: string) {
   })
   const [scenario, setScenario] = useState<RoundScenario | null>(persisted?.scenario ?? null)
   const [roundEndsAt, setRoundEndsAt] = useState<number | null>(persisted?.roundEndsAt ?? null)
-  const [events, setEvents] = useState<AdminEvent[]>([])
-
-  const pushEvent = useCallback((message: string) => {
-    setEvents((prev) => [{ id: randomId(), message, at: Date.now() }, ...prev].slice(0, 5))
-  }, [])
-
-  const dismissEvent = useCallback((id: string) => {
-    setEvents((prev) => prev.filter((e) => e.id !== id))
-  }, [])
 
   const playersRef = useRef(players)
   const roundStatusRef = useRef(roundStatus)
@@ -158,11 +143,6 @@ export function useAdminGame(roomCode: string) {
         conn.on('data', (data) => {
           const msg = data as ClientMessage
           if (msg.type === 'hello') {
-            // pushEvent NICHT innerhalb des setPlayers-Updaters aufrufen: In
-            // React Strict Mode wird der Updater zweimal aufgerufen, was sonst
-            // zu doppelten Verbindungsmeldungen führt.
-            const existing = playersRef.current.find((p) => p.id === conn.peer)
-            pushEvent(existing ? `${msg.name} ist wieder verbunden.` : `${msg.name} ist dem Raum beigetreten.`)
             setPlayers((prev) => {
               if (prev.some((p) => p.id === conn.peer)) {
                 return prev.map((p) => (p.id === conn.peer ? { ...p, conn, name: msg.name } : p))
@@ -176,8 +156,6 @@ export function useAdminGame(roomCode: string) {
         conn.on('close', () => {
           // Spieler nur als getrennt markieren, nicht entfernen – so kann er mit
           // derselben Peer-ID (persistiert im Browser) samt Rolle reconnecten.
-          const player = playersRef.current.find((p) => p.id === conn.peer)
-          if (player) pushEvent(`${player.name} hat die Verbindung verloren.`)
           setPlayers((prev) => prev.map((p) => (p.id === conn.peer ? { ...p, conn: null } : p)))
         })
       })
@@ -285,8 +263,6 @@ export function useAdminGame(roomCode: string) {
     location: scenario?.location.name ?? null,
     possibleLocations: scenario?.possibleLocations ?? null,
     roundEndsAt,
-    events,
-    dismissEvent,
     selfPlaying: players.some((p) => p.id === ADMIN_SELF_ID),
     toggleSelfPlaying,
     setSelfName,

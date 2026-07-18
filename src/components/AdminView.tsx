@@ -19,8 +19,6 @@ export function AdminView({ roomCode, onExit }: { roomCode: string; onExit: () =
     location,
     possibleLocations,
     roundEndsAt,
-    events,
-    dismissEvent,
     selfPlaying,
     toggleSelfPlaying,
     setSelfName,
@@ -32,7 +30,6 @@ export function AdminView({ roomCode, onExit }: { roomCode: string; onExit: () =
 
   const [revealedId, setRevealedId] = useState<string | null>(null)
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
-  const [showEvents, setShowEvents] = useState(false)
   const [configOpen, setConfigOpen] = useState(true)
 
   const selfPlayer = players.find((p) => p.id === ADMIN_SELF_ID)
@@ -51,12 +48,11 @@ export function AdminView({ roomCode, onExit }: { roomCode: string; onExit: () =
           <p className="text-sm text-neutral-500">
             Raum-Code: <span className="font-mono font-semibold">{roomCode}</span>
           </p>
-          {location &&
-            ((roundStatus === 'active' && !selfPlaying) || roundStatus === 'ended') && (
-              <p className="text-sm text-neutral-500">
-                Ort: <span className="font-semibold">{location}</span>
-              </p>
-            )}
+          {location && roundStatus === 'active' && !selfPlaying && (
+            <p className="text-sm text-neutral-500">
+              Ort: <span className="font-semibold">{location}</span>
+            </p>
+          )}
         </div>
         <button className="text-sm text-neutral-500 underline" onClick={onExit}>
           Beenden
@@ -65,51 +61,6 @@ export function AdminView({ roomCode, onExit }: { roomCode: string; onExit: () =
 
       {status === 'connecting' && <p>Verbinde…</p>}
       {status === 'error' && <p className="text-red-600">{error}</p>}
-
-      {events.length > 0 && (
-        <div className="relative">
-          <button
-            className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
-            onClick={() => setShowEvents((v) => !v)}
-          >
-            <span
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white"
-            >
-              {events.length}
-            </span>
-            Verbindungs-Meldungen
-          </button>
-          {showEvents && (
-            <ul className="absolute z-30 mt-1 flex w-full flex-col gap-1 rounded-lg border border-amber-200 bg-white p-2 shadow-lg">
-              {events.map((e) => (
-                <li
-                  key={e.id}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
-                >
-                  <span>{e.message}</span>
-                  <button
-                    className="text-xs text-amber-600 underline"
-                    onClick={() => dismissEvent(e.id)}
-                  >
-                    Ok
-                  </button>
-                </li>
-              ))}
-              <li>
-                <button
-                  className="text-xs text-amber-600 underline"
-                  onClick={() => {
-                    events.forEach((e) => dismissEvent(e.id))
-                    setShowEvents(false)
-                  }}
-                >
-                  Alle Ok
-                </button>
-              </li>
-            </ul>
-          )}
-        </div>
-      )}
 
       {status === 'ready' && (
         <>
