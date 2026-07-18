@@ -57,7 +57,14 @@ export function Landing() {
   }
 
   if (mode === 'join-game') {
-    return <JoinView roomCode={roomCode} name={name} onExit={() => setMode('landing')} />
+    return (
+      <JoinView
+        roomCode={roomCode}
+        name={name}
+        onExit={() => setMode('landing')}
+        onChangeRoom={() => setMode('join-form')}
+      />
+    )
   }
 
   if (mode === 'join-form') {

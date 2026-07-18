@@ -12,10 +12,12 @@ export function JoinView({
   roomCode,
   name,
   onExit,
+  onChangeRoom,
 }: {
   roomCode: string
   name: string
   onExit: () => void
+  onChangeRoom: () => void
 }) {
   const { status, error, publicState, yourRole, location, possibleLocations } = useJoinGame(
     roomCode,
@@ -26,17 +28,32 @@ export function JoinView({
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-6 p-6 text-center">
       <RulesButton />
-      {status === 'connecting' && <p>Verbinde mit Raum {roomCode}…</p>}
+      {status === 'connecting' && (
+        <>
+          <p>Verbinde mit Raum {roomCode}…</p>
+          <button className="text-sm text-neutral-500 underline" onClick={onChangeRoom}>
+            Anderen Raum-Code eingeben
+          </button>
+        </>
+      )}
 
       {status === 'reconnecting' && (
-        <p className="text-neutral-500">
-          Verbindung zum Spielleiter unterbrochen – versuche automatisch erneut zu verbinden…
-        </p>
+        <>
+          <p className="text-neutral-500">
+            Verbindung zum Spielleiter unterbrochen – versuche automatisch erneut zu verbinden…
+          </p>
+          <button className="text-sm text-neutral-500 underline" onClick={onChangeRoom}>
+            Anderen Raum-Code eingeben
+          </button>
+        </>
       )}
 
       {status === 'error' && (
         <>
           <p className="text-red-600">{error ?? 'Verbindung fehlgeschlagen.'}</p>
+          <button className="text-sm underline" onClick={onChangeRoom}>
+            Anderen Raum-Code eingeben
+          </button>
           <button className="text-sm underline" onClick={onExit}>
             Zurück
           </button>
