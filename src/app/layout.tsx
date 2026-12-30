@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 
+import '@fontsource/anton/latin-400.css'
+import '@fontsource-variable/manrope'
 import '@/styles/tailwind.css'
+import { RulesButton } from '@/components/RulesButton'
+import { ScanEye } from 'lucide-react'
 
 export const metadata: Metadata = {
   title: 'Agent Undercover',
@@ -11,7 +15,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de" className="h-full">
-      <body className="min-h-full bg-neutral-50 text-neutral-900 antialiased">{children}</body>
+      <body className="antialiased">
+        <header className="masthead">
+          <div className="brand">
+            <ScanEye size={34} /> Agent Undercover
+          </div>
+          <RulesButton />
+        </header>
+        {children}
+      </body>
     </html>
   )
 }

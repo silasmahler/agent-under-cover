@@ -1,12 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-
+import { useState } from 'react'
+import { ChevronDown, Copy, LogOut, Play, SlidersHorizontal, Users, X } from 'lucide-react'
 import { ADMIN_SELF_ID, useAdminGame } from '@/lib/useAdminGame'
 import { copyToClipboard } from '@/lib/utils'
-
-import { LocationList, LocationTracker, RoundTimer, SuspicionTracker } from './GameTrackers'
-import { RulesButton } from './RulesButton'
+import { Mission, Results, RoundTimer } from './GameTrackers'
 
 export function AdminView({ roomCode, onExit }: { roomCode: string; onExit: () => void }) {
   const {
@@ -27,291 +25,213 @@ export function AdminView({ roomCode, onExit }: { roomCode: string; onExit: () =
     revealRoles,
     stopRound,
   } = useAdminGame(roomCode)
-
   const [revealedId, setRevealedId] = useState<string | null>(null)
-  const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+  const [copyFeedback, setCopyFeedback] = useState('')
   const [configOpen, setConfigOpen] = useState(true)
-
-  const selfPlayer = players.find((p) => p.id === ADMIN_SELF_ID)
-
-  const joinLink = useMemo(() => {
-    if (typeof window === 'undefined') return ''
-    return `${window.location.origin}${window.location.pathname}?room=${roomCode}`
-  }, [roomCode])
+  const self = players.find((p) => p.id === ADMIN_SELF_ID)
+  const joinLink = `${window.location.origin}${window.location.pathname}?room=${roomCode}`
+  const active = roundStatus === 'active'
+  const lobby = roundStatus === 'lobby'
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-6 p-6">
-      <RulesButton />
+    <main className="game stack">
       <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Spielleiter-Ansicht</h1>
-          <p className="text-sm text-neutral-500">
-            Raum-Code: <span className="font-mono font-semibold">{roomCode}</span>
-          </p>
-          {location && roundStatus === 'active' && !selfPlaying && (
-            <p className="text-sm text-neutral-500">
-              Ort: <span className="font-semibold">{location}</span>
-            </p>
-          )}
-        </div>
-        <button className="text-sm text-neutral-500 underline" onClick={onExit}>
-          Beenden
+        <div className="eyebrow">Spielleitung · {roomCode}</div>
+        <button className="link" onClick={onExit}>
+          <LogOut /> Beenden
         </button>
       </header>
-
-      {status === 'connecting' && <p>Verbinde…</p>}
-      {status === 'error' && <p className="text-red-600">{error}</p>}
-
+      {status === 'connecting' && <p role="status">Raum wird erstellt…</p>}
+      {status === 'error' && (
+        <p role="alert" className="warn">
+          {error}
+        </p>
+      )}
       {status === 'ready' && (
         <>
-          {roundStatus === 'active' && <RoundTimer endsAt={roundEndsAt} />}
-
-          {roundStatus === 'ended' && (
-            <section className="rounded-xl border border-neutral-200 p-4">
-              <h2 className="mb-2 text-lg font-bold">Runde beendet</h2>
-              {location && (
-                <p className="mb-3 text-sm text-neutral-500">
-                  Der echte Ort war: <span className="font-semibold">{location}</span>
-                </p>
-              )}
-              <ul className="flex flex-col gap-1">
-                {players.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-sm"
-                  >
-                    <span>
-                      {p.name}
-                      {p.id === ADMIN_SELF_ID ? ' (du)' : ''}
-                    </span>
-                    {p.role && (
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-semibold text-white capitalize ${
-                          p.role === 'agent' ? 'bg-red-600' : 'bg-emerald-600'
-                        }`}
-                      >
-                        {p.role}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {roundStatus === 'active' && selfPlaying && selfPlayer?.role && (
+          {active && (
             <>
-              <section
-                className={`rounded-xl p-4 text-white ${
-                  selfPlayer.role === 'agent' ? 'bg-red-600' : 'bg-emerald-600'
-                }`}
-              >
-                {selfPlayer.role === 'agent' ? (
-                  <>
-                    <p className="text-sm tracking-wide uppercase opacity-80">Deine Rolle: Agent</p>
-                    <p className="text-sm">Du kennst den Ort nicht – gib dich als Local aus!</p>
-                  </>
-                ) : (
-                  <>
-                    {location && (
-                      <p className="text-sm tracking-wide uppercase opacity-80">Ort: {location}</p>
-                    )}
-                    <p className="text-sm tracking-wide uppercase opacity-80">Deine Rolle</p>
-                    <p className="text-2xl font-bold capitalize">{selfPlayer.role}</p>
-                  </>
-                )}
-              </section>
-              {selfPlayer.role === 'agent' ? (
-                possibleLocations && <LocationTracker locations={possibleLocations} />
-              ) : (
-                <>
-                  <SuspicionTracker
-                    players={players.filter((p) => p.id !== ADMIN_SELF_ID && p.id !== selfPlayer.id)}
-                  />
-                  {possibleLocations && <LocationList locations={possibleLocations} />}
-                </>
+              <RoundTimer endsAt={roundEndsAt} />
+              {self?.role && (
+                <Mission
+                  role={self.role}
+                  location={location}
+                  locations={possibleLocations}
+                  others={players.filter((p) => p.id !== ADMIN_SELF_ID)}
+                />
+              )}
+              {!selfPlaying && (
+                <section className="panel dossier">
+                  <div className="eyebrow">Geheimer Ort</div>
+                  <h1>{location}</h1>
+                </section>
               )}
             </>
           )}
-
-          <div className="rounded-xl border border-neutral-200">
+          {roundStatus === 'ended' && (
+            <Results location={location} players={players} myId={ADMIN_SELF_ID} />
+          )}
+          <section className="panel config">
             <button
-              className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium"
-              onClick={() => setConfigOpen((v) => !v)}
+              className="flex w-full items-center gap-3 font-bold"
+              aria-expanded={configOpen}
+              onClick={() => setConfigOpen(!configOpen)}
             >
-              Spielkonfiguration
-              <span className="text-neutral-400">{configOpen ? '▾' : '▸'}</span>
+              <SlidersHorizontal /> Spielkonfiguration{' '}
+              <ChevronDown className={configOpen ? 'ml-auto rotate-180' : 'ml-auto'} />
             </button>
             {configOpen && (
-              <div className="flex flex-col gap-4 border-t border-neutral-200 p-4">
-                <section>
-                  <p className="mb-2 text-sm font-medium">Einladungslink (im selben Netzwerk teilen):</p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      readOnly
-                      className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                      value={joinLink}
-                      onFocus={(e) => e.target.select()}
-                    />
-                    <button
-                      className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-sm text-white"
-                      onClick={async () => {
-                        const ok = await copyToClipboard(joinLink)
-                        setCopyFeedback(
-                          ok ? 'Kopiert!' : 'Kopieren fehlgeschlagen – bitte manuell markieren.',
-                        )
-                        setTimeout(() => setCopyFeedback(null), 2500)
-                      }}
-                    >
-                      Kopieren
-                    </button>
+              <>
+                <section className="invite">
+                  <div>
+                    <div className="eyebrow">Raum-Code</div>
+                    <h1 className="code">{roomCode}</h1>
                   </div>
-                  {copyFeedback && <p className="mt-2 text-xs text-neutral-500">{copyFeedback}</p>}
+                  <div className="min-w-0">
+                    <label className="hint" htmlFor="invite">
+                      Einladungslink teilen
+                    </label>
+                    <div className="flex gap-2 mt-2">
+                      <input
+                        id="invite"
+                        readOnly
+                        value={joinLink}
+                        onFocus={(e) => e.target.select()}
+                      />
+                      <button
+                        className="secondary"
+                        onClick={async () => {
+                          const ok = await copyToClipboard(joinLink)
+                          setCopyFeedback(
+                            ok ? 'Kopiert!' : 'Kopieren fehlgeschlagen – bitte manuell markieren.',
+                          )
+                          setTimeout(() => setCopyFeedback(''), 2500)
+                        }}
+                      >
+                        <Copy /> Kopieren
+                      </button>
+                    </div>
+                    <p role="status" className="hint">
+                      {copyFeedback}
+                    </p>
+                  </div>
                 </section>
-
                 <section>
-                  <label className="mb-3 flex items-center gap-2 text-sm">
+                  <h2>
+                    <Users />
+                    Spieler · {players.length}
+                  </h2>
+                  <label className="flex items-center gap-3 my-3">
                     <input type="checkbox" checked={selfPlaying} onChange={toggleSelfPlaying} />
-                    Ich spiele selbst mit (bekomme auch eine Rolle)
+                    Ich spiele selbst mit
                   </label>
                   {selfPlaying && (
                     <input
-                      className="mb-3 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                      placeholder="Dein Name (für die anderen Spieler sichtbar)"
-                      value={selfPlayer?.name ?? ''}
+                      aria-label="Dein Name"
+                      value={self?.name ?? ''}
                       onChange={(e) => setSelfName(e.target.value)}
                     />
                   )}
-                  <p className="mb-3 text-sm font-medium">Spieler ({players.length})</p>
-                  <ul className="flex flex-col gap-2">
+                  <ul className="rows">
                     {players.map((p) => (
-                      <li
-                        key={p.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`h-2 w-2 rounded-full ${p.connected ? 'bg-green-500' : 'bg-neutral-300'}`}
-                          />
-                          <span>
-                            {p.name}
-                            {p.id === ADMIN_SELF_ID ? ' (du)' : ''}
-                          </span>
-                          {roundStatus === 'ended' && p.role && (
-                            <span className="rounded bg-neutral-900 px-2 py-0.5 text-xs font-semibold text-white">
-                              {p.role}
-                            </span>
+                      <li key={p.id}>
+                        <i className={p.connected || p.id === ADMIN_SELF_ID ? 'online' : ''} />
+                        <span className="grow">
+                          {p.name}
+                          {p.id === ADMIN_SELF_ID && ' (du)'}
+                        </span>
+                        {p.role &&
+                          (roundStatus === 'ended' ||
+                            (active && !selfPlaying && revealedId === p.id)) && (
+                            <strong>{p.role}</strong>
                           )}
-                          {roundStatus === 'active' &&
-                            p.role &&
-                            !selfPlaying &&
-                            (p.id === ADMIN_SELF_ID || revealedId === p.id ? (
-                              <span className="rounded bg-neutral-900 px-2 py-0.5 text-xs font-semibold text-white">
-                                {p.role}
-                              </span>
-                            ) : (
-                              <button
-                                className="text-xs text-neutral-400 underline"
-                                onClick={() => setRevealedId(p.id)}
-                              >
-                                Rolle anzeigen
-                              </button>
-                            ))}
-                        </div>
+                        {active && !selfPlaying && p.role && revealedId !== p.id && (
+                          <button className="link" onClick={() => setRevealedId(p.id)}>
+                            Rolle anzeigen
+                          </button>
+                        )}
                         <button
-                          className="text-xs text-red-600 underline"
+                          className="icon"
+                          title="Entfernen"
+                          aria-label={`${p.name} entfernen`}
                           onClick={() => removePlayer(p.id)}
                         >
-                          Entfernen
+                          <X />
                         </button>
                       </li>
                     ))}
-                    {players.length === 0 && (
-                      <li className="text-sm text-neutral-400">Noch keine Spieler.</li>
-                    )}
                   </ul>
+                  {!players.length && (
+                    <p className="hint">Noch niemand da. Teile den Code oder den Link.</p>
+                  )}
                 </section>
-
-                <section>
-                  <p className="mb-3 text-sm font-medium">Optionen</p>
-                  <label className="mb-2 flex items-center justify-between text-sm">
+                <section className="options">
+                  <label>
                     Anzahl Agenten
                     <input
                       type="number"
                       min={1}
                       max={Math.max(1, players.length)}
-                      className="w-16 rounded-lg border border-neutral-300 px-2 py-1 text-right"
                       value={options.agentCount}
                       onChange={(e) => setOptions({ agentCount: Number(e.target.value) })}
                     />
                   </label>
-                  <label className="mb-2 flex items-center justify-between text-sm">
-                    Chance auf Sonderrunde &quot;alle sind Agenten&quot; (%)
+                  <label>
+                    Chance auf „Alle sind Agenten“ (%)
                     <input
                       type="number"
                       min={0}
                       max={100}
-                      className="w-16 rounded-lg border border-neutral-300 px-2 py-1 text-right"
                       value={options.allAgentsChance}
                       onChange={(e) => setOptions({ allAgentsChance: Number(e.target.value) })}
                     />
                   </label>
-                  <label className="flex items-center justify-between text-sm">
-                    Rundenzeit (Minuten, 0 = kein Timer)
+                  <label>
+                    Rundenzeit (Minuten, 0 = ohne Timer)
                     <input
                       type="number"
                       min={0}
                       max={60}
-                      className="w-16 rounded-lg border border-neutral-300 px-2 py-1 text-right"
                       value={options.roundDurationMinutes}
                       onChange={(e) => setOptions({ roundDurationMinutes: Number(e.target.value) })}
                     />
                   </label>
                 </section>
-              </div>
+              </>
             )}
-          </div>
-
-          <div className="flex gap-3">
-            {roundStatus === 'lobby' && (
-              <button
-                className="flex-1 rounded-xl bg-neutral-900 px-4 py-3 font-medium text-white disabled:opacity-40"
-                disabled={players.length < 2}
-                onClick={() => {
-                  startRound()
-                  setConfigOpen(false)
-                }}
-              >
-                Runde starten
-              </button>
-            )}
-            {roundStatus === 'active' && (
+          </section>
+          <div className="actions">
+            {active ? (
               <>
-                <button
-                  className="flex-1 rounded-xl bg-neutral-900 px-4 py-3 font-medium text-white"
-                  onClick={revealRoles}
-                >
+                <button className="primary" onClick={revealRoles}>
                   Rollen aufdecken
                 </button>
                 <button
-                  className="rounded-xl border border-neutral-300 px-4 py-3 font-medium"
-                  onClick={stopRound}
+                  className="secondary"
+                  onClick={() => {
+                    stopRound()
+                    setConfigOpen(true)
+                  }}
                 >
                   Abbrechen
                 </button>
               </>
-            )}
-            {roundStatus === 'ended' && (
-              <button
-                className="flex-1 rounded-xl bg-neutral-900 px-4 py-3 font-medium text-white disabled:opacity-40"
-                disabled={players.length < 2}
-                onClick={() => {
-                  startRound()
-                  setConfigOpen(false)
-                }}
-              >
-                Neue Runde starten
-              </button>
+            ) : (
+              <>
+                {players.length < 2 && <p className="hint">Mindestens 2 Spieler zum Starten</p>}
+                <button
+                  className="primary"
+                  disabled={players.length < 2}
+                  onClick={() => {
+                    setRevealedId(null)
+                    startRound()
+                    setConfigOpen(false)
+                  }}
+                >
+                  <Play />
+                  {lobby ? 'Runde starten' : 'Neue Runde starten'}
+                </button>
+              </>
             )}
           </div>
         </>

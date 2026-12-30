@@ -1,174 +1,180 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-
-export const roleStyles: Record<string, string> = {
-  agent: 'bg-red-600',
-}
+import { Eye, EyeOff, MapPin, Minus, Plus, Timer, NotebookPen, ScanEye } from 'lucide-react'
+import type { PublicPlayer } from '@/lib/types'
 
 export function RoundTimer({ endsAt }: { endsAt: number | null }) {
   const [now, setNow] = useState(() => Date.now())
-
   useEffect(() => {
     if (!endsAt) return
     const interval = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(interval)
   }, [endsAt])
-
   if (!endsAt) return null
-
-  const remainingMs = Math.max(0, endsAt - now)
-  const remainingSeconds = Math.ceil(remainingMs / 1000)
-  const minutes = Math.floor(remainingSeconds / 60)
-  const seconds = remainingSeconds % 60
-  const timeUp = remainingMs === 0
-
+  const left = Math.max(0, Math.ceil((endsAt - now) / 1000))
   return (
-    <div
-      className={`w-full rounded-xl border p-3 text-center ${
-        timeUp ? 'border-red-300 bg-red-50 text-red-700' : 'border-neutral-200 text-neutral-700'
-      }`}
-    >
-      <p className="text-xs font-medium tracking-wide uppercase opacity-70">
-        {timeUp ? 'Zeit abgelaufen!' : 'Verbleibende Rundenzeit'}
-      </p>
-      {!timeUp && (
-        <p className="font-mono text-2xl font-bold tabular-nums">
-          {minutes}:{seconds.toString().padStart(2, '0')}
-        </p>
-      )}
+    <div className={`clock ${left <= 30 ? 'warn' : ''}`}>
+      <Timer /> {left ? 'Restzeit' : 'Zeit abgelaufen!'}
+      <strong>
+        {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+      </strong>
     </div>
   )
 }
 
-export function SuspicionTracker({ players }: { players: { id: string; name: string }[] }) {
+function Notes({ items, places }: { items: { id: string; name: string }[]; places: boolean }) {
   const [counts, setCounts] = useState<Record<string, number>>({})
-  const playersKey = players.map((p) => p.id).join('|')
-
-  // Neue Spieler ohne bestehenden Eintrag mit 0 vorbelegen.
-  useEffect(() => {
-    setCounts((prev) => {
-      const next = { ...prev }
-      for (const p of players) {
-        if (!(p.id in next)) next[p.id] = 0
-      }
-      return next
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playersKey])
-
-  const change = (id: string, delta: number) => {
+  function change(id: string, delta: number) {
     setCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + delta }))
   }
-
-  if (players.length === 0) return null
-
+  if (!items.length) return null
   return (
-    <div className="w-full rounded-xl border border-neutral-200 p-4 text-left">
-      <p className="mb-3 text-sm font-medium text-neutral-700">
-        Verdächtig? – wer könnte der Agent sein (eigene Notizen)
+    <section className="panel">
+      <h2>
+        <NotebookPen />
+        {places ? 'Welcher Ort ist es?' : 'Wer ist verdächtig?'}
+      </h2>
+      <p className="hint">
+        Nur für dich · {places ? 'Bewerte die Wahrscheinlichkeit.' : 'Notiere deinen Verdacht.'}
       </p>
-      <ul className="flex flex-col gap-1">
-        {players.map((p) => {
-          const count = counts[p.id] ?? 0
+      <ul className="rows">
+        {items.map(({ id, name }) => {
+          const count = counts[id] ?? 0
           return (
-            <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1">
-              <span className="text-sm">{p.name}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  className="h-6 w-6 rounded-full border border-neutral-300 text-sm leading-none text-neutral-600"
-                  onClick={() => change(p.id, -1)}
-                  aria-label={`${p.name} weniger verdächtig`}
-                >
-                  −
-                </button>
-                <span
-                  className={`w-6 text-center text-sm font-semibold tabular-nums ${
-                    count > 0 ? 'text-red-500' : count < 0 ? 'text-emerald-600' : 'text-neutral-400'
-                  }`}
-                >
-                  {count}
-                </span>
-                <button
-                  className="h-6 w-6 rounded-full border border-neutral-300 text-sm leading-none text-neutral-600"
-                  onClick={() => change(p.id, 1)}
-                  aria-label={`${p.name} verdächtiger`}
-                >
-                  +
-                </button>
-              </div>
+            <li key={id}>
+              <span className="grow">{name}</span>
+              <button
+                className="icon"
+                aria-label={`${name} ${places ? 'unwahrscheinlicher' : 'weniger verdächtig'}`}
+                onClick={() => change(id, -1)}
+              >
+                <Minus />
+              </button>
+              <output className={!count ? '' : count > 0 === places ? 'good' : 'warn'}>
+                {count}
+              </output>
+              <button
+                className="icon"
+                aria-label={`${name} ${places ? 'wahrscheinlicher' : 'verdächtiger'}`}
+                onClick={() => change(id, 1)}
+              >
+                <Plus />
+              </button>
             </li>
           )
         })}
       </ul>
-    </div>
+    </section>
   )
 }
 
-export function LocationTracker({ locations }: { locations: string[] }) {
-  const [counts, setCounts] = useState<Record<string, number>>({})
-
-  // Bei neuer Runde (anderer Orte-Pool) die Zähler zurücksetzen.
-  useEffect(() => {
-    setCounts(Object.fromEntries(locations.map((loc) => [loc, 0])))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locations.join('|')])
-
-  const change = (loc: string, delta: number) => {
-    setCounts((prev) => ({ ...prev, [loc]: (prev[loc] ?? 0) + delta }))
-  }
-
+export function Mission({
+  role,
+  location,
+  locations,
+  others,
+}: {
+  role: string
+  location: string | null
+  locations: string[] | null
+  others: PublicPlayer[]
+}) {
+  const [hidden, setHidden] = useState(false)
+  const agent = role === 'agent'
   return (
-    <div className="w-full rounded-xl border border-neutral-200 p-4 text-left">
-      <p className="mb-3 text-sm font-medium text-neutral-700">
-        Mögliche Orte – wie wahrscheinlich? (eigene Notizen)
-      </p>
-      <ul className="flex flex-col gap-1">
-        {locations.map((loc) => {
-          const count = counts[loc] ?? 0
-          return (
-            <li key={loc} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1">
-              <span className="text-sm">{loc}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  className="h-6 w-6 rounded-full border border-neutral-300 text-sm leading-none text-neutral-600"
-                  onClick={() => change(loc, -1)}
-                  aria-label={`${loc} unwahrscheinlicher`}
-                >
-                  −
-                </button>
-                <span
-                  className={`w-6 text-center text-sm font-semibold tabular-nums ${
-                    count > 0 ? 'text-emerald-600' : count < 0 ? 'text-red-500' : 'text-neutral-400'
-                  }`}
-                >
-                  {count}
-                </span>
-                <button
-                  className="h-6 w-6 rounded-full border border-neutral-300 text-sm leading-none text-neutral-600"
-                  onClick={() => change(loc, 1)}
-                  aria-label={`${loc} wahrscheinlicher`}
-                >
-                  +
-                </button>
-              </div>
-            </li>
+    <>
+      <section className="panel dossier">
+        <div className="eyebrow">
+          <ScanEye /> Deine Rolle
+          <button className="link ml-auto" onClick={() => setHidden(!hidden)}>
+            {hidden ? (
+              <>
+                <Eye /> Anzeigen
+              </>
+            ) : (
+              <>
+                <EyeOff /> Verbergen
+              </>
+            )}
+          </button>
+        </div>
+        {hidden ? (
+          <h1>Geheim</h1>
+        ) : (
+          <>
+            <h1>{agent ? 'Agent' : role}</h1>
+            {agent ? (
+              <p>Finde den Ort heraus, ohne aufzufliegen.</p>
+            ) : (
+              location && (
+                <p className="flex items-center gap-2">
+                  <MapPin /> {location}
+                </p>
+              )
+            )}
+          </>
+        )}
+      </section>
+      <div className="stack" hidden={hidden}>
+        {agent ? (
+          locations && (
+            <Notes
+              key={locations.join('|')}
+              places
+              items={locations.map((name) => ({ id: name, name }))}
+            />
           )
-        })}
-      </ul>
-    </div>
+        ) : (
+          <>
+            <Notes places={false} items={others} />
+            {locations && (
+              <section className="panel">
+                <h2>
+                  <MapPin /> Mögliche Orte
+                </h2>
+                <ul className="places">
+                  {locations.map((loc) => (
+                    <li key={loc}>{loc}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </>
   )
 }
 
-export function LocationList({ locations }: { locations: string[] }) {
+export function Results({
+  location,
+  players,
+  myId,
+}: {
+  location: string | null
+  players: { id: string; name: string; role: string | null }[]
+  myId: string
+}) {
   return (
-    <div className="w-full rounded-xl border border-neutral-200 p-4 text-left">
-      <p className="mb-3 text-sm font-medium text-neutral-700">Mögliche Orte dieser Runde</p>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-        {locations.map((loc) => (
-          <li key={loc}>{loc}</li>
+    <section className="panel dossier">
+      <div className="eyebrow">Runde beendet</div>
+      <h1>{location ?? 'Auflösung'}</h1>
+      <ul className="rows">
+        {players.map((p) => (
+          <li key={p.id}>
+            <span className="grow">
+              {p.name}
+              {p.id === myId && ' (du)'}
+            </span>
+            {p.role && (
+              <strong className={p.role === 'agent' ? 'warn' : 'good'}>
+                {p.role === 'agent' ? 'Agent' : p.role}
+              </strong>
+            )}
+          </li>
         ))}
       </ul>
-    </div>
+    </section>
   )
 }

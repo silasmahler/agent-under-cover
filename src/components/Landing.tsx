@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, Plus, LogIn, Users, Timer, VenetianMask } from 'lucide-react'
 
 import {
   clearStoredAdminRoomCode,
@@ -69,67 +70,90 @@ export function Landing() {
 
   if (mode === 'join-form') {
     return (
-      <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-        <h1 className="text-2xl font-bold">Spiel beitreten</h1>
-        <label className="flex flex-col gap-1 text-sm">
-          Raum-Code
-          <input
-            className="rounded-lg border border-neutral-300 px-3 py-2 uppercase"
-            value={roomCode}
-            onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-            placeholder="z.B. AB12"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Dein Name
-          <input
-            className="rounded-lg border border-neutral-300 px-3 py-2"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Dein Name"
-            autoFocus
-          />
-        </label>
-        <button
-          className="rounded-lg bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-40"
-          disabled={!roomCode.trim() || !name.trim()}
-          onClick={() => {
+      <main className="cover">
+        <div className="poster" />
+        <form
+          className="panel join"
+          onSubmit={(e) => {
+            e.preventDefault()
             storePlayerName(name.trim())
             setMode('join-game')
           }}
         >
-          Beitreten
-        </button>
-        <button className="text-sm text-neutral-500 underline" onClick={() => setMode('landing')}>
-          Zurück
-        </button>
+          <button type="button" className="link" onClick={() => setMode('landing')}>
+            <ArrowLeft /> Zurück
+          </button>
+          <h1>Spiel beitreten</h1>
+          <label className="flex flex-col gap-1 text-sm">
+            Raum-Code
+            <input
+              className="code"
+              autoFocus={!roomCode}
+              value={roomCode}
+              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+              placeholder="z.B. AB12"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Dein Name
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Dein Name"
+              autoFocus={!!roomCode}
+            />
+          </label>
+          <button className="primary" disabled={!roomCode.trim() || !name.trim()}>
+            Beitreten <ArrowRight />
+          </button>
+        </form>
       </main>
     )
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-6 p-6 text-center">
-      <div>
-        <h1 className="text-3xl font-bold">Agent Undercover</h1>
-        <p className="mt-2 text-neutral-500">Partyspiel – wer ist der Undercover-Agent?</p>
+    <main className="cover">
+      <div className="poster" />
+      <div className="intro">
+        <div className="eyebrow">
+          <i /> Das Bluffspiel
+        </div>
+        <h1>
+          Agent <span>Undercover</span>
+        </h1>
+        <p>
+          Ein geheimer Ort. Ein falsches Spiel.
+          <br />
+          Wer von euch ist der Agent?
+        </p>
+        <div className="choices">
+          <button
+            className="primary"
+            onClick={() => {
+              const code = randomRoomCode()
+              storeAdminRoomCode(code)
+              setRoomCode(code)
+              setMode('admin-game')
+            }}
+          >
+            <Plus /> Als Spielleiter starten <ArrowRight />
+          </button>
+          <button className="secondary" onClick={() => setMode('join-form')}>
+            <LogIn /> Spiel beitreten <ArrowRight />
+          </button>
+        </div>
+        <div className="facts">
+          <span>
+            <Users /> Ab 2 Spielern
+          </span>
+          <span>
+            <Timer /> 5 Min. Standard
+          </span>
+          <span>
+            <VenetianMask /> Geheime Rollen
+          </span>
+        </div>
       </div>
-      <button
-        className="w-full rounded-xl bg-neutral-900 px-4 py-3 font-medium text-white"
-        onClick={() => {
-          const code = randomRoomCode()
-          storeAdminRoomCode(code)
-          setRoomCode(code)
-          setMode('admin-game')
-        }}
-      >
-        Als Spielleiter starten
-      </button>
-      <button
-        className="w-full rounded-xl border border-neutral-300 px-4 py-3 font-medium"
-        onClick={() => setMode('join-form')}
-      >
-        Spiel beitreten
-      </button>
     </main>
   )
 }
